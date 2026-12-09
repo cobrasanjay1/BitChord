@@ -283,6 +283,17 @@
     <string name="copy_log">Salin log</string>
     <string name="couldnt_find">Tidak dapat menemukan %1$s</string>
     <string name="couldnt_open_link">Tidak dapat membuka tautan itu</string>
+    <string name="music_link_search_hint">Tempel tautan musik atau cari di YouTube Music</string>
+    <string name="music_link_missing_metadata">Cari lagu, album, atau playlist dari tautan ini dengan memasukkan namanya.</string>
+    <string name="music_link_version_original">Versi asli</string>
+    <string name="music_link_version_official_audio">Audio resmi</string>
+    <string name="music_link_version_video">Video musik</string>
+    <string name="music_link_version_live">Versi live</string>
+    <string name="music_link_version_remix">Remiks</string>
+    <string name="music_link_version_cover">Versi cover</string>
+    <string name="music_link_version_acoustic">Akustik</string>
+    <string name="autoplay_shared_links">Putar otomatis lagu yang cocok dari tautan</string>
+    <string name="autoplay_shared_links_subtitle">Mulai pemutaran jika ditemukan padanan yang meyakinkan untuk lagu yang dibagikan.</string>
     <string name="create_playlist">Buat playlist</string>
     <string name="customize_card">Sesuaikan kartu</string>
     <string name="customize_card_subtitle">Status, teks, dan kedua tombol</string>

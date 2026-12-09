@@ -274,6 +274,7 @@ fun SettingsScreen(
     val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
     val sessionId by AppSettings.audioSessionId.collectAsStateWithLifecycle()
     val outputPcmMode by AppSettings.outputPcmMode.collectAsStateWithLifecycle()
+    val autoplaySharedLinks by AppSettings.autoplaySharedLinks.collectAsStateWithLifecycle()
     val preferUsbDac by AppSettings.preferUsbDac.collectAsStateWithLifecycle()
     val bitPerfectMode by AppSettings.bitPerfectMode.collectAsStateWithLifecycle()
     val bitPerfectStatus by BitPerfectOutput.status.collectAsStateWithLifecycle()
@@ -675,6 +676,15 @@ fun SettingsScreen(
             header = stringResource(R.string.playback),
             footer = stringResource(R.string.bit_perfect_bypassed_footer).takeIf { bitPerfectReady },
         ) {
+            val autoplaySharedLinksTitle = stringResource(R.string.autoplay_shared_links)
+            row(autoplaySharedLinksTitle, "spotify", "apple music", "youtube music", "links", "autoplay") {
+                SettingsSubRow(
+                    title = autoplaySharedLinksTitle,
+                    checked = autoplaySharedLinks,
+                    onCheckedChange = AppSettings::setAutoplaySharedLinks,
+                    subtitle = stringResource(R.string.autoplay_shared_links_subtitle),
+                )
+            }
             val outputPrecisionTitle = stringResource(R.string.output_precision)
             row(outputPrecisionTitle, "pcm", "bit depth", "sample rate", "dac") {
                 SettingsRow(

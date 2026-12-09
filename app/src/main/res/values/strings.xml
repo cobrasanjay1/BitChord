@@ -491,6 +491,17 @@
     <string name="copy_log">Copy log</string>
     <string name="couldnt_find">Couldn\'t find %1$s</string>
     <string name="couldnt_open_link">Couldn\'t open that link</string>
+    <string name="music_link_search_hint">Paste a music link or search YouTube Music</string>
+    <string name="music_link_missing_metadata">Enter the song, album, or playlist name to search for this link.</string>
+    <string name="music_link_version_original">Original</string>
+    <string name="music_link_version_official_audio">Official audio</string>
+    <string name="music_link_version_video">Music video</string>
+    <string name="music_link_version_live">Live</string>
+    <string name="music_link_version_remix">Remix</string>
+    <string name="music_link_version_cover">Cover</string>
+    <string name="music_link_version_acoustic">Acoustic</string>
+    <string name="autoplay_shared_links">Automatically play matched links</string>
+    <string name="autoplay_shared_links_subtitle">Start playback when a shared song has a confident match.</string>
     <string name="create_playlist">Create playlist</string>
     <string name="customize_card">Customize the card</string>
     <string name="customize_card_subtitle">Status, wording and both buttons</string>

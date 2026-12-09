@@ -1,4 +1,4 @@
-import { AudioLines, AudioWaveform, Gauge, ListMusic } from 'lucide-react';
+import { AudioLines, AudioWaveform, Gauge, Link, ListMusic } from 'lucide-react';
 import { PageHeader } from '@/components/PageHeader';
 import { CROSSFADE_CHOICES, usePlayer } from '@/state/player';
 import { AUTOMIX_BARS } from '@/playback/automix/choices';
@@ -10,11 +10,12 @@ import { settingsUi } from './settingsStyles';
 /** Playback settings: autoplay, crossfade, automix, nerd stats. */
 export default function PlaybackSettingsPage() {
   const autoplay = usePlayer((s) => s.autoplay);
+  const autoplayMusicLinks = usePlayer((s) => s.autoplayMusicLinks);
   const crossfadeSec = usePlayer((s) => s.crossfadeSec);
   const automix = usePlayer((s) => s.automix);
   const automixBars = usePlayer((s) => s.automixBars);
   const showNerdStats = usePlayer((s) => s.showNerdStats);
-  const { setAutoplay, setCrossfade, setAutomixBars, setShowNerdStats } = usePlayer.getState();
+  const { setAutoplay, setAutoplayMusicLinks, setCrossfade, setAutomixBars, setShowNerdStats } = usePlayer.getState();
   const automixWarning = useTurnOnAutomix();
 
   return (
@@ -28,6 +29,13 @@ export default function PlaybackSettingsPage() {
             icon={<ListMusic size={18} />}
             checked={autoplay}
             onChange={setAutoplay}
+          />
+          <Toggle
+            label="Play music links automatically"
+            detail="Start the track when BitChord finds a confident match for a music link."
+            icon={<Link size={18} />}
+            checked={autoplayMusicLinks}
+            onChange={setAutoplayMusicLinks}
           />
           <label className={settingsUi.controlRow}>
             <span className={settingsUi.rowIcon} aria-hidden="true">

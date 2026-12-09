@@ -103,6 +103,7 @@ import com.music.bitchord.data.sources.SourceKind
 import com.music.bitchord.data.sources.SourceRegistry
 import com.music.bitchord.data.sources.SourceResolver
 import com.music.bitchord.data.sources.TrackMatcher
+import com.music.bitchord.playback.MusicLinkDestination
 import com.music.bitchord.playback.AudioCache
 import com.music.bitchord.playback.BoundedContextRequests
 import com.music.bitchord.playback.DirectSourceGate
@@ -190,6 +191,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _results = MutableStateFlow<UiState<List<SearchResult>>?>(null)
     val results: StateFlow<UiState<List<SearchResult>>?> = _results.asStateFlow()
+
+    private val _musicLinkSearch = MutableStateFlow<MusicLinkDestination.Search?>(null)
+    internal val musicLinkSearch = _musicLinkSearch.asStateFlow()
 
     /** The mixed YouTube Music result page is the fast, useful default. */
     private val _filter = MutableStateFlow(SearchFilter.ALL)
@@ -323,6 +327,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val requestId: Long,
         val filter: SearchFilter,
         val continuation: String?,
+        val cacheResults: Boolean = true,
     )
 
     private val searchCache = LruCache<String, SearchCacheEntry>(SEARCH_CACHE_ENTRIES)
@@ -2261,6 +2266,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * a blank placeholder.
      */
     fun searchFor(term: String) {
+        _musicLinkSearch.value = null
         _query.value = term
         searchSubmitted = true
         _suggestions.value = emptyList()
@@ -2272,11 +2278,37 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         runSearch()
     }
 
+    internal fun openMusicLinkSearch(destination: MusicLinkDestination.Search) {
+        _searchSource.value = SearchSource.YOUTUBE
+        _filter.value = destination.filter
+        _musicLinkSearch.value = destination
+        _query.value = destination.query
+        searchSubmitted = true
+        _suggestions.value = emptyList()
+        _typeaheadResults.value = emptyList()
+        val page = destination.page
+        if (page == null && destination.query.isNotBlank()) {
+            runSearch()
+            return
+        }
+
+        val id = newestRequestId.incrementAndGet()
+        _searchScrollReset.value += 1
+        _searchLoadingMore.value = false
+        searchSession = page?.let {
+            SearchSession(
+                cacheKey(destination.query, destination.filter), id, destination.filter, it.continuation, cacheResults = false,
+            )
+        }
+        _results.value = UiState.Success(page?.rows.orEmpty())
+    }
+
     fun removeSearch(id: String) = SearchHistory.remove(id)
 
     fun clearSearchHistory() = SearchHistory.clear()
 
     fun onQueryChange(newValue: String) {
+        if (newValue != _query.value) _musicLinkSearch.value = null
         _query.value = newValue
         if (newValue.isBlank()) {
             searchSubmitted = false
@@ -2309,6 +2341,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun submitSearch() {
         val q = _query.value.trim()
         if (q.isEmpty() || _searchSource.value == SearchSource.LIBRARY) return
+        _musicLinkSearch.value = null
         searchSubmitted = true
         _suggestions.value = emptyList()
         _typeaheadResults.value = emptyList()
@@ -2364,6 +2397,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun setSearchSource(source: SearchSource) {
         if (_searchSource.value == source) return
+        _musicLinkSearch.value = null
         _searchSource.value = source
         _suggestions.value = emptyList()
         _typeaheadResults.value = emptyList()
@@ -2480,6 +2514,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun startSearchPipeline() = viewModelScope.launch {
         searchRequests
             .collectLatest { request ->
+                if (request.requestId != newestRequestId.get()) return@collectLatest
                 val key = cacheKey(request.query, request.filter)
                 // Something to look at immediately: the exact answer if this
                 // query has been run before, otherwise the closest earlier
@@ -2540,7 +2575,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 next.onSuccess { page ->
                     val current = (_results.value as? UiState.Success)?.data.orEmpty()
                     val merged = (current + page.rows).distinctBy(::searchResultKey)
-                    searchCache.put(session.key, SearchCacheEntry(merged, page.continuation))
+                    if (session.cacheResults) searchCache.put(session.key, SearchCacheEntry(merged, page.continuation))
                     searchSession = session.copy(continuation = page.continuation)
                     _results.value = UiState.Success(merged)
                 }

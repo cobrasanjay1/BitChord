@@ -21,6 +21,7 @@ export function startConfigSync(): (() => void) | undefined {
         shuffle: s.shuffle,
         repeat: s.repeat,
         autoplay: s.autoplay,
+        autoplayMusicLinks: s.autoplayMusicLinks,
         volume: s.volume,
         muted: s.muted,
         crossfadeSec: s.crossfadeSec,

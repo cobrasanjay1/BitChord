@@ -13,6 +13,7 @@ import { LYRIC_ORIGINS } from '../../extension/lib/lyricHosts';
 import { installRules } from '../../extension/lib/rules';
 import { installEngine, type RequestContext } from './dnr';
 import { releaseMemoryWhileHidden } from './memory';
+import { isMusicResolverRequest } from './musicResolverCors';
 import { closeToTray, flushDesktopSettings, onSessionEnd, settingsNow, setUpTray } from './tray';
 import { setUpThumbar, type ThumbarController } from './thumbar';
 import { ensureAppFolders } from './appPaths';
@@ -110,6 +111,12 @@ function isPartyRequest(request: RequestContext): boolean {
   }
 }
 
+const MUSIC_RESOLVER_ORIGIN = originOf(__MUSIC_RESOLVER_API_URL__);
+
+function isBitChordApiRequest(request: RequestContext): boolean {
+  return isPartyRequest(request) || isMusicResolverRequest(request, PAGE_ORIGIN, MUSIC_RESOLVER_ORIGIN);
+}
+
 const LYRIC_HOSTS = new Set<string>(LYRIC_ORIGINS);
 
 /**
@@ -135,11 +142,10 @@ function installHeaderRules(): void {
   installEngine(session.defaultSession, {
     isAppContents: (id) => id !== undefined && mainWindow !== null && !mainWindow.isDestroyed() && mainWindow.webContents.id === id,
     appHost,
-    // The party server accepts the browser origins it lists and native
-    // clients, which send no Origin. The desktop app is the latter, as the
-    // Android app is; its replies then get the CORS headers the page needs.
+    // BitChord's API accepts native requests without an Origin header. The
+    // desktop renderer receives the CORS headers it needs on these API routes.
     extraRequestHeaders(request, headers) {
-      if (isPartyRequest(request)) deleteHeader(headers, 'origin');
+      if (isBitChordApiRequest(request)) deleteHeader(headers, 'origin');
     },
     extraResponseHeaders(request, headers) {
       if (isLyricRequest(request)) {
@@ -147,7 +153,7 @@ function installHeaderRules(): void {
         headers['Access-Control-Allow-Origin'] = ['*'];
         return;
       }
-      if (!isPartyRequest(request) || request.resourceType === 'webSocket') return;
+      if (!isBitChordApiRequest(request) || request.resourceType === 'webSocket') return;
       deleteHeader(headers, 'access-control-allow-origin');
       headers['Access-Control-Allow-Origin'] = ['*'];
       headers['Access-Control-Allow-Methods'] = ['GET, POST, OPTIONS'];

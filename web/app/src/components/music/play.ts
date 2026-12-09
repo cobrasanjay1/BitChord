@@ -15,6 +15,7 @@ export function toTrack(item: Track | MusicItem, fallbackArtwork?: string | null
     thumbnail: item.thumbnail ?? fallbackArtwork ?? null,
     index: null,
     plays: null,
+    ...(item.musicVideoType && { musicVideoType: item.musicVideoType }),
   };
 }
 

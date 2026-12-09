@@ -7,6 +7,8 @@ Anyone in the party can control the music.
 Go + a WebSocket per device, no database, deployed as a single Render web
 service.
 
+The same service exposes the music link resolver. See the [resolver configuration](../docs/music-link-resolver.md#backend-configuration) and [HTTP contract](../docs/music-link-resolver-api.md).
+
 ```bash
 go run .
 go test -v ./...

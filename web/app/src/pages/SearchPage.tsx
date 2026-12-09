@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { searchAddons } from '@/addons/resolve';
 import { addonName, ensureAddonsLoaded, useAddons } from '@/addons/store';
 import { TrackList } from '@/components/music/TrackList';
+import { MusicLinkChoices } from '@/components/music/MusicLinkChoices';
 import { config } from '@/config';
 import type { Track } from '@/data/music/types';
 import { PrefetchLink } from '@/components/PrefetchLink';
@@ -16,6 +17,8 @@ import { Shelves } from '@/components/music/ShelfView';
 import { TrackMenu } from '@/components/music/TrackMenu';
 import { EmptyState, LoadError, NeedsExtension } from '@/components/music/States';
 import { useCategories, useSearch, useYouTubeReady } from '@/data/music/queries';
+import { musicResolverHref } from '@/data/musicLinks/links';
+import type { MusicLinkSearch } from '@/data/musicLinks/resolver';
 import type { MusicItem, SearchResults, Shelf } from '@/data/music/types';
 import { isMusicItemCurrent, isTrackRowCurrent } from '@/components/music/nowPlayingMatch';
 import { PlayingIndicator } from '@/components/music/PlayingIndicator';
@@ -136,13 +139,21 @@ function ResultsSkeleton() {
   );
 }
 
-function Results({ query }: { query: string }) {
+function Results({ query, choices }: { query: string; choices: MusicLinkSearch['choices'] }) {
   const search = useSearch(query);
   if (search.isError) return <LoadError error={search.error} onRetry={() => void search.refetch()} />;
   if (!search.data) return <ResultsSkeleton />;
-  const results = search.data;
+  const linkedIds = new Set(choices.map(({ track }) => track.videoId));
+  const other = (item: MusicItem) => !linkedIds.has(item.id);
+  const results = {
+    ...search.data,
+    top: search.data.top.filter(other),
+    songs: search.data.songs.filter(other),
+    videos: search.data.videos.filter(other),
+  };
   const shelves = shelvesFor(results);
   if (!results.top.length && !shelves.length) {
+    if (choices.length) return null;
     return <EmptyState title="No Results" detail={`Try a new search for something other than “${query}”.`} />;
   }
   return (
@@ -235,9 +246,13 @@ function ScopePicker({ scope, onChange }: { scope: 'music' | 'addons'; onChange:
 /** Search (report §6): a sticky bar with the field, then categories or grouped results. */
 export default function SearchPage() {
   const { missing } = useYouTubeReady();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [params, setParams] = useSearchParams();
   const query = params.get('q') ?? '';
+  const linkSearch = (location.state as { musicLink?: MusicLinkSearch } | null)?.musicLink;
   const scope = config.desktop && params.get('in') === 'addons' ? 'addons' : 'music';
+  const linkResults = scope === 'music' && linkSearch?.query === query ? linkSearch : undefined;
   const setSearch = (q: string, nextScope = scope) =>
     setParams({ ...(q ? { q } : {}), ...(nextScope === 'addons' ? { in: 'addons' } : {}) });
 
@@ -249,9 +264,18 @@ export default function SearchPage() {
         the suggestions inside it could only blur the bar itself and showed the page underneath unblurred.
       */}
       <div className="sticky top-0 z-[calc(var(--z-default)+5)] flex justify-center px-(--body-gutter) py-3 before:absolute before:inset-0 before:-z-1 before:bg-header-material before:[backdrop-filter:saturate(180%)_blur(20px)]">
-        <SearchField initial={query} onSearch={(q) => setSearch(q)} />
+        <SearchField initial={query} onSearch={(q) => {
+          const resolverHref = musicResolverHref(q);
+          if (resolverHref) void navigate(resolverHref);
+          else setSearch(q);
+        }} />
       </div>
       <ScopePicker scope={scope} onChange={(next) => setSearch(query, next)} />
+      {!query && scope === 'music' && (
+        <div className="mx-(--body-gutter) text-center">
+          <PrefetchLink to="/resolve" className="type-callout-emphasized text-key hover:underline">Open a music link</PrefetchLink>
+        </div>
+      )}
       {scope === 'addons' ? (
         query ? (
           <AddonResults query={query} />
@@ -261,7 +285,11 @@ export default function SearchPage() {
       ) : missing ? (
         <NeedsExtension what="and search YouTube Music" />
       ) : query ? (
-        <Results query={query} />
+        <>
+          {linkResults?.message && <p role="status" className="mx-(--body-gutter) mt-3 type-callout text-secondary">{linkResults.message}</p>}
+          {linkResults && <MusicLinkChoices title="Versions on YouTube Music" choices={linkResults.choices} />}
+          <Results query={query} choices={linkResults?.choices ?? []} />
+        </>
       ) : (
         <Landing />
       )}

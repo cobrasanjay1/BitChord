@@ -67,6 +67,7 @@ func main() {
 	mux.HandleFunc("POST /api/presence", handlePresence)
 	mux.HandleFunc("GET /api/stats/live", handleLiveStats)
 	mux.HandleFunc("GET /api/stats/live/badge.svg", handleLiveBadge)
+	registerMusicResolver(mux, configuredMusicResolver())
 
 	// Web invite endpoint
 	mux.HandleFunc("GET /invite/{code}", handleInviteLanding)
@@ -207,7 +208,11 @@ func forwardedClientIP(header string) string {
 }
 
 func decodeJSONBody(w http.ResponseWriter, r *http.Request, dst interface{}) bool {
-	r.Body = http.MaxBytesReader(w, r.Body, config.RequestMaxBytes)
+	return decodeBoundedJSONBody(w, r, dst, config.RequestMaxBytes)
+}
+
+func decodeBoundedJSONBody(w http.ResponseWriter, r *http.Request, dst interface{}, maxBytes int64) bool {
+	r.Body = http.MaxBytesReader(w, r.Body, maxBytes)
 	defer r.Body.Close()
 	decoder := json.NewDecoder(r.Body)
 	if err := decoder.Decode(dst); err != nil {

@@ -52,6 +52,12 @@ val listenTogetherServer: String = (
         ?: "https://bitchord-listen-together.onrender.com"
     ).trim().trimEnd('/')
 
+val musicResolverApiUrl = (
+    localProps.getProperty("MUSIC_RESOLVER_API_URL")
+        ?: System.getenv("MUSIC_RESOLVER_API_URL")
+        ?: "https://api.bitchord.kushagrasingh.in"
+    ).trim().trimEnd('/')
+
 /*
  * Bump this by hand before cutting each sideloaded test build ("beta2",
  * "beta3", ...) and blank it out before cutting the real release. Marks the
@@ -102,6 +108,11 @@ android {
             "String",
             "LISTEN_TOGETHER_SERVER",
             "\"${listenTogetherServer.replace("\\", "\\\\").replace("\"", "\\\"")}\"",
+        )
+        buildConfigField(
+            "String",
+            "MUSIC_RESOLVER_API_URL",
+            "\"${musicResolverApiUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"",
         )
         // TV has no addons; AddonAuth only reaches the compiler through the
         // shared phone sources, so it gets no server.

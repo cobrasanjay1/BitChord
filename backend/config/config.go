@@ -99,6 +99,17 @@ var (
 	Port                 = getInt("PORT", 8000)
 )
 
+var (
+	ResolverRatePerMinute       = getInt("RESOLVER_RATE_PER_MINUTE", 30)
+	ResolverSpotifyClientID     = strings.TrimSpace(os.Getenv("RESOLVER_SPOTIFY_CLIENT_ID"))
+	ResolverSpotifyClientSecret = strings.TrimSpace(os.Getenv("RESOLVER_SPOTIFY_CLIENT_SECRET"))
+	ResolverSpotifyMarket       = strings.TrimSpace(os.Getenv("RESOLVER_SPOTIFY_MARKET"))
+	ResolverSpotifyOEmbed       = getBool("RESOLVER_SPOTIFY_OEMBED", false)
+	ResolverAppleDeveloperToken = strings.TrimSpace(os.Getenv("RESOLVER_APPLE_DEVELOPER_TOKEN"))
+	ResolverAppleLookup         = getBool("RESOLVER_APPLE_LOOKUP", true)
+	ResolverYouTubeAPIKey       = strings.TrimSpace(os.Getenv("RESOLVER_YOUTUBE_API_KEY"))
+)
+
 // Open-app heartbeats. The interval is handed back on every ping, so it can be
 // raised here under load without an app update. An install stays counted for
 // one interval plus the grace period after its last ping.

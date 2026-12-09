@@ -11,6 +11,7 @@ import type {
   HeaderInfo,
   ItemKind,
   MusicItem,
+  MusicVideoType,
   PlaylistPage,
   SearchResults,
   Shelf,
@@ -57,6 +58,15 @@ function explicitOf(badges: unknown): boolean {
 function linkOf(endpoint: unknown): BrowseLink | null {
   const payload = (endpoint as { payload?: { browseId?: string; params?: string } } | undefined)?.payload;
   return payload?.browseId ? { browseId: payload.browseId, params: payload.params ?? null } : null;
+}
+
+export function musicVideoTypeOf(endpoint: unknown): Pick<Track, 'musicVideoType'> {
+  const payload = (endpoint as { payload?: { watchEndpointMusicSupportedConfigs?: {
+    watchEndpointMusicConfig?: { musicVideoType?: MusicVideoType };
+  } } } | undefined)?.payload;
+  const type = payload?.watchEndpointMusicSupportedConfigs?.watchEndpointMusicConfig?.musicVideoType;
+  return type === 'MUSIC_VIDEO_TYPE_ATV' || type === 'MUSIC_VIDEO_TYPE_OMV' || type === 'MUSIC_VIDEO_TYPE_UGC'
+    ? { musicVideoType: type } : {};
 }
 
 function artistsOf(list: { name: string; channel_id?: string | undefined }[] | undefined): ArtistRef[] {
@@ -117,6 +127,7 @@ export function mapResponsiveItem(node: YTNodes.MusicResponsiveListItem): MusicI
     wide: kind === 'video' || isWide(node),
     durationSec: node.duration?.seconds ?? null,
     explicit: explicitOf(node.badges),
+    ...musicVideoTypeOf(node.overlay?.content?.endpoint ?? node.endpoint),
   };
 }
 
@@ -136,6 +147,7 @@ export function mapTwoRowItem(node: YTNodes.MusicTwoRowItem): MusicItem | null {
     wide: isWide(node),
     durationSec: null,
     explicit: explicitOf(node.badges),
+    ...musicVideoTypeOf(node.endpoint),
   };
 }
 
@@ -164,6 +176,7 @@ export function mapTrack(node: unknown): Track | null {
     thumbnail: thumbnailOf(n),
     index: Number.isFinite(index) ? index : null,
     plays: plays ?? n.views ?? null,
+    ...musicVideoTypeOf(n.overlay?.content?.endpoint ?? n.endpoint),
     ...menuActions(n.menu),
   };
 }
@@ -372,6 +385,7 @@ export function mapSearch(search: { contents?: readonly unknown[] | null }): Sea
           wide: false,
           durationSec: null,
           explicit: explicitOf(card.subtitle_badges),
+          ...musicVideoTypeOf(card.on_tap),
         };
         results.top.push(item);
         add(item);

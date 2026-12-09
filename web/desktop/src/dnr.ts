@@ -84,11 +84,15 @@ function resourceTypeOf(type: string): string {
 
 export interface RequestContext {
   url: string;
+  method: string;
   resourceType: string;
   /** The extension's own (main-process) request, as `tabIds: [-1]` means. */
   own: boolean;
   /** The hostname of the page that made it, for `initiatorDomains`. */
   initiator: string | null;
+  /** The initiating frame's origin and whether the request came from the app window. */
+  initiatorOrigin: string | null;
+  appContents: boolean;
 }
 
 function matches({ rule, url }: Compiled, request: RequestContext): boolean {
@@ -167,8 +171,9 @@ function contextOf(
   requestHeaders?: Record<string, string>,
 ): RequestContext {
   let initiator: string | null = null;
+  const appContents = !own && options.isAppContents(details.webContentsId);
   if (!own) {
-    if (options.isAppContents(details.webContentsId)) initiator = options.appHost();
+    if (appContents) initiator = options.appHost();
     else {
       initiator =
         hostnameOf(details.frame?.origin) ??
@@ -176,7 +181,15 @@ function contextOf(
         hostnameOf(details.referrer);
     }
   }
-  return { url: details.url, resourceType: details.resourceType, own, initiator };
+  return {
+    url: details.url,
+    method: details.method,
+    resourceType: details.resourceType,
+    own,
+    initiator,
+    initiatorOrigin: details.initiatorOrigin ?? details.frame?.origin ?? null,
+    appContents,
+  };
 }
 
 /** Request ids of the main process's own requests, so their responses match `tabIds: [-1]` too. */

@@ -69,6 +69,8 @@ interface Settings {
   repeat: RepeatMode;
   /** Keep playing similar music (YouTube Music radio) when the queue runs out. */
   autoplay: boolean;
+  /** Start a confident match when following a music link. */
+  autoplayMusicLinks: boolean;
   volume: number;
   muted: boolean;
   crossfadeSec: number;
@@ -104,6 +106,8 @@ interface PlayerState extends Settings {
   playTracks: (tracks: Track[], startIndex: number, source: QueueSource) => void;
   /** Plays one song on its own (search, home); AutoPlay carries on after it. */
   playTrack: (track: Track, source: QueueSource) => void;
+  /** Starts a linked track at the head of the upcoming queue. */
+  playLinkedTrack: (track: Track, source: QueueSource) => void;
   /**
    * "Start radio": the song's station (YouTube Music's RDAMVM mix). A song
    * already playing keeps playing and its station replaces what's after it.
@@ -127,6 +131,7 @@ interface PlayerState extends Settings {
   toggleShuffle: () => void;
   cycleRepeat: () => void;
   setAutoplay: (on: boolean) => void;
+  setAutoplayMusicLinks: (on: boolean) => void;
   setVolume: (volume: number) => void;
   toggleMute: () => void;
   setCrossfade: (seconds: number) => void;
@@ -143,6 +148,7 @@ const DEFAULT_SETTINGS: Settings = {
   shuffle: false,
   repeat: 'off',
   autoplay: true,
+  autoplayMusicLinks: true,
   volume: 1,
   muted: false,
   crossfadeSec: 0,
@@ -161,10 +167,10 @@ function loadSettings(): Settings {
 }
 
 function saveSettings(state: Settings) {
-  const { shuffle, repeat, autoplay, volume, muted, crossfadeSec, automix, automixBars, showNerdStats, preferMusicOnly } = state;
+  const { shuffle, repeat, autoplay, autoplayMusicLinks, volume, muted, crossfadeSec, automix, automixBars, showNerdStats, preferMusicOnly } = state;
   localStorage.setItem(
     SETTINGS_KEY,
-    JSON.stringify({ shuffle, repeat, autoplay, volume, muted, crossfadeSec, automix, automixBars, showNerdStats, preferMusicOnly }),
+    JSON.stringify({ shuffle, repeat, autoplay, autoplayMusicLinks, volume, muted, crossfadeSec, automix, automixBars, showNerdStats, preferMusicOnly }),
   );
 }
 
@@ -703,6 +709,15 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
     intent();
   },
 
+  playLinkedTrack(track, source) {
+    const { queue, index, nowPlaying } = get();
+    if (nowPlaying?.videoId === track.videoId || nowPlaying?.aliasVideoIds?.includes(track.videoId)) return;
+    const at = userQueueInsertionIndex(queue, index, true);
+    set({ queue: [...queue.slice(0, at), asEntry(track, index < 0 ? 'context' : 'user', source), ...queue.slice(at)] });
+    void startAt(at, { linked: true });
+    intent();
+  },
+
   async startRadio(track) {
     const source: QueueSource = { title: `${track.title} Radio`, type: 'radio', id: `RDAMVM${track.videoId}` };
     const before = get();
@@ -903,6 +918,11 @@ export const usePlayer = create<PlayerState>()((set, get) => ({
     }
   },
 
+  setAutoplayMusicLinks(autoplayMusicLinks) {
+    set({ autoplayMusicLinks });
+    saveSettings(get());
+  },
+
   setVolume(volume) {
     set({ volume: Math.min(1, Math.max(0, volume)), muted: false });
     applyVolumes();
@@ -989,7 +1009,7 @@ function insertUser(tracks: Track[], source: QueueSource | null, isNext: boolean
 // ---- Loading and moving through the queue -------------------------------------------
 
 /** Loads queue[at] into the deck in front and plays it. `auto` marks a move the player made on its own. */
-async function startAt(at: number, { startSec = 0, auto = false, autoplay = true } = {}): Promise<void> {
+async function startAt(at: number, { startSec = 0, auto = false, autoplay = true, linked = false } = {}): Promise<void> {
   const state = usePlayer.getState();
   let entry = state.queue[at];
   if (!entry) return;
@@ -1032,7 +1052,7 @@ async function startAt(at: number, { startSec = 0, auto = false, autoplay = true
     const track = await deck.engine.load(entry.track.videoId, { startSec, autoplay, meta: metaOf(entry.track), inParty: inParty() });
     if (token !== loadToken) return;
     applyTrack(track, entry.track);
-    if (!autoplay) usePlayer.setState({ status: 'paused' });
+    if (!autoplay || (linked && deck.audio.paused)) usePlayer.setState({ status: 'paused' });
     afterTrackStarted();
     convertNextMusicOnly();
     syncAutomix();

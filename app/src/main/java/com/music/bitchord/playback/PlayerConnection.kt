@@ -38,6 +38,7 @@ import com.music.bitchord.data.sources.SourceRegistry
 import com.music.bitchord.data.sources.SourceResolver
 import com.music.bitchord.data.sources.TrackMatcher
 import com.music.bitchord.download.Downloads
+import com.music.bitchord.playback.QueueCoordinator.asQueueEntry
 import com.music.bitchord.ui.rememberIsForeground
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -589,8 +590,7 @@ fun MediaItem.toSong() = Song(
     queueEntryId = this.queueEntryId,
     radioName = mediaMetadata.extras?.getString(EXTRA_RADIO_NAME),
     playbackSource = mediaMetadata.extras?.getString(EXTRA_PLAYBACK_SOURCE),
-    playbackSourceType = mediaMetadata.extras?.getString(EXTRA_PLAYBACK_SOURCE_TYPE)
-        ?.let { runCatching { PlaybackSourceType.valueOf(it) }.getOrNull() },
+    playbackSourceType = this.playbackSourceType,
     playbackSourceId = mediaMetadata.extras?.getString(EXTRA_PLAYBACK_SOURCE_ID),
     localUri = mediaMetadata.extras?.getString(EXTRA_LOCAL_URI),
     localPath = mediaMetadata.extras?.getString(EXTRA_LOCAL_PATH),
@@ -623,6 +623,11 @@ val MediaItem.queueTier: QueueTier
 /** @see Song.queueEntryId */
 val MediaItem.queueEntryId: String?
     get() = mediaMetadata.extras?.getString(EXTRA_QUEUE_ENTRY_ID) ?: mediaItemEntryIds[this]
+
+/** @see Song.playbackSourceType */
+internal val MediaItem.playbackSourceType: PlaybackSourceType?
+    get() = mediaMetadata.extras?.getString(EXTRA_PLAYBACK_SOURCE_TYPE)
+        ?.let { runCatching { PlaybackSourceType.valueOf(it) }.getOrNull() }
 
 /** Public metadata keys for queue categorization and immutable queue entry identity. */
 const val EXTRA_QUEUE_TIER = "bitchord.queueTier"
@@ -1002,7 +1007,7 @@ fun mediaIdIn(uri: Uri): String? = if (uri.authority == "source") {
  * starts. Built off the main thread and handed to the player back on it, which
  * is where Media3 requires the call to be made.
  */
-suspend fun MediaController.playSongs(songs: List<Song>, startIndex: Int) {
+suspend fun MediaController.playSongs(songs: List<Song>, startIndex: Int, startPlayback: Boolean = true) {
     if (songs.isEmpty()) return
     sendCustomCommand(
         SessionCommand(ACTION_CLEAR_BOUNDED_CONTEXT, Bundle.EMPTY),
@@ -1039,9 +1044,34 @@ suspend fun MediaController.playSongs(songs: List<Song>, startIndex: Int) {
 
         mediaItems
     }
+    if (!startPlayback) pause()
     setMediaItems(items, queueStartIndex(startIndex, items.size, shuffled), 0L)
     prepare()
-    play()
+    if (startPlayback) play()
+}
+
+/** Opens a matched link through the existing session, keeping the running order behind it. */
+internal suspend fun MediaController.openSharedSong(song: Song, source: QueueSource, startPlayback: Boolean): Boolean {
+    if (currentMediaItem?.mediaId == song.videoId) {
+        if (startPlayback) play()
+        return true
+    }
+    if (!isCommandAvailable(Player.COMMAND_CHANGE_MEDIA_ITEMS)) return false
+    val linked = song.copy(playbackSource = source.title, playbackSourceType = source.type, playbackSourceId = source.id)
+    if (mediaItemCount == 0) {
+        playSongs(listOf(linked), 0, startPlayback)
+        return true
+    }
+    if (!isCommandAvailable(Player.COMMAND_SEEK_TO_MEDIA_ITEM)) return false
+    val timeline = (0 until mediaItemCount).map { getMediaItemAt(it).toSong() }
+    val index = QueueCoordinator.findUserQueueInsertionIndex(timeline, currentMediaItemIndex, isNext = true)
+    val item = linked.asQueueEntry(QueueTier.USER_QUEUE).toMediaItem()
+    if (!startPlayback) pause()
+    addMediaItem(index, item)
+    seekTo(index, 0L)
+    if (playbackState == Player.STATE_IDLE) prepare()
+    if (startPlayback) play()
+    return true
 }
 
 /**

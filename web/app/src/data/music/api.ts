@@ -15,6 +15,7 @@ import {
   mapSearch,
   mapShelves,
   mapSuggestions,
+  musicVideoTypeOf,
 } from './mappers';
 import type {
   AlbumPage,
@@ -386,9 +387,10 @@ function panelCuts(raw: Raw): YTNodes.PlaylistPanelVideo[] {
 }
 
 /** One watch-queue row as a track: the catalogue song (the cut with an album), or its music video for [wantVideo]. */
-function panelCandidate(raw: Raw, wantVideo = false): Candidate | null {
+function panelCandidate(raw: Raw, wantVideo = false, videoId?: string): Candidate | null {
   const panelVideos = panelCuts(raw);
-  const item = panelVideos.find((c) => isMusicVideo(c) === wantVideo) ?? panelVideos[0];
+  const item = videoId ? panelVideos.find((c) => c.video_id === videoId)
+    : panelVideos.find((c) => isMusicVideo(c) === wantVideo) ?? panelVideos[0];
   if (!item?.video_id) return null;
   const thumbs = [...(item.thumbnail ?? [])].sort((a, b) => b.width - a.width);
   return {
@@ -402,6 +404,7 @@ function panelCandidate(raw: Raw, wantVideo = false): Candidate | null {
       thumbnail: thumbs[0]?.url ?? null,
       index: null,
       plays: null,
+      ...musicVideoTypeOf(item.endpoint),
     },
     isVideo: isMusicVideo(item),
   };
@@ -414,12 +417,12 @@ function panelCandidate(raw: Raw, wantVideo = false): Candidate | null {
  * Queue rows from home cards often lack them; the track's own watch-queue
  * entry always names both.
  */
-export async function fetchTrackLinks(videoId: string): Promise<Track | null> {
+export async function fetchTrackLinks(videoId: string, exactCut = false): Promise<Track | null> {
   const yt = await getMusicClient();
   const panel = await yt.music.getUpNext(videoId, false);
   // The row holding this video, by either of its cuts; its catalogue cut names the album.
   const row = (panel.contents as unknown as Raw[]).find((raw) => panelCuts(raw).some((cut) => cut.video_id === videoId));
-  return (row && panelCandidate(row)?.track) ?? null;
+  return (row && panelCandidate(row, false, exactCut ? videoId : undefined)?.track) ?? null;
 }
 
 /**

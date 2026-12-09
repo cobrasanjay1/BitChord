@@ -327,6 +327,17 @@
     <string name="copy_log">Sao chép nhật ký</string>
     <string name="couldnt_find">Không thể tìm thấy %1$s</string>
     <string name="couldnt_open_link">Không thể mở liên kết đó</string>
+    <string name="music_link_search_hint">Dán liên kết nhạc hoặc tìm trên YouTube Music</string>
+    <string name="music_link_missing_metadata">Nhập tên bài hát, album hoặc danh sách phát để tìm nội dung trong liên kết này.</string>
+    <string name="music_link_version_original">Bản gốc</string>
+    <string name="music_link_version_official_audio">Bản thu chính thức</string>
+    <string name="music_link_version_video">Video âm nhạc</string>
+    <string name="music_link_version_live">Bản diễn trực tiếp</string>
+    <string name="music_link_version_remix">Bản phối lại</string>
+    <string name="music_link_version_cover">Bản hát lại</string>
+    <string name="music_link_version_acoustic">Bản acoustic</string>
+    <string name="autoplay_shared_links">Tự động phát bài hát khớp với liên kết</string>
+    <string name="autoplay_shared_links_subtitle">Bắt đầu phát khi tìm được bài hát có độ khớp cao với bài được chia sẻ.</string>
     <string name="create_playlist">Tạo danh sách phát</string>
     <string name="customize_card">Tùy chỉnh thẻ</string>
     <string name="customize_card_subtitle">Trạng thái, câu từ và cả hai nút</string>

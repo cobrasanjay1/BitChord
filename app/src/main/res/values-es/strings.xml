@@ -301,6 +301,17 @@
     <string name="copy_log">Copiar registro</string>
     <string name="couldnt_find">No se encontró %1$s</string>
     <string name="couldnt_open_link">No se pudo abrir ese enlace</string>
+    <string name="music_link_search_hint">Pega un enlace musical o busca en YouTube Music</string>
+    <string name="music_link_missing_metadata">Introduce el nombre de la canción, el álbum o la playlist para buscar el contenido del enlace.</string>
+    <string name="music_link_version_original">Original</string>
+    <string name="music_link_version_official_audio">Audio oficial</string>
+    <string name="music_link_version_video">Vídeo musical</string>
+    <string name="music_link_version_live">En directo</string>
+    <string name="music_link_version_remix">Remix</string>
+    <string name="music_link_version_cover">Versión de otro artista</string>
+    <string name="music_link_version_acoustic">Versión acústica</string>
+    <string name="autoplay_shared_links">Reproducir automáticamente canciones enlazadas</string>
+    <string name="autoplay_shared_links_subtitle">Inicia la reproducción cuando se encuentra una coincidencia fiable para una canción compartida.</string>
     <string name="create_playlist">Crear playlist</string>
     <string name="customize_card">Personalizar la tarjeta</string>
     <string name="customize_card_subtitle">Estado, textos y ambos botones</string>

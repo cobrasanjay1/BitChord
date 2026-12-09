@@ -18,8 +18,9 @@ const extensionPackage = JSON.parse(readFileSync(new URL('../../extension/packag
 // .env.local) and the environment, the environment winning (CI sets secrets there).
 const vitePath = createRequire(`${appDir}package.json`).resolve('vite');
 const { loadEnv } = await import(pathToFileURL(vitePath).href);
-const appEnv = { ...loadEnv('production', appDir, 'BITCHORD_'), ...process.env };
+const appEnv = { ...loadEnv('production', appDir, ['BITCHORD_', 'VITE_']), ...process.env };
 const addonAuthUrl = (appEnv.BITCHORD_ADDON_AUTH_URL ?? '').trim();
+const musicResolverApiUrl = appEnv.VITE_MUSIC_RESOLVER_API_URL?.trim() || appEnv.VITE_PARTY_SERVER_URL?.trim() || '';
 if (!addonAuthUrl) console.warn('BITCHORD_ADDON_AUTH_URL is not set (web/app/.env.local): addons that ask for BitChord auth won’t work in this build.');
 
 if (process.argv.includes('--with-app')) {
@@ -46,6 +47,7 @@ const common = {
     'import.meta.env.FIREFOX': 'false',
     __DISCORD_PRESENCE__: 'true',
     __ADDON_AUTH_URL__: JSON.stringify(addonAuthUrl),
+    __MUSIC_RESOLVER_API_URL__: JSON.stringify(musicResolverApiUrl),
   },
 };
 

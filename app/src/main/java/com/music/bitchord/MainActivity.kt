@@ -205,6 +205,8 @@ import com.music.bitchord.data.spotify.SPOTIFY_PAGE_PREFIX
 import com.music.bitchord.playback.AudioCache
 import com.music.bitchord.playback.LinkRequest
 import com.music.bitchord.playback.MusicLink
+import com.music.bitchord.playback.MusicLinkDestination
+import com.music.bitchord.playback.MusicLinkResolver
 import com.music.bitchord.playback.OriginalVersion
 import com.music.bitchord.playback.PlayerDeepLink
 import com.music.bitchord.playback.QueueBuilder
@@ -229,6 +231,7 @@ import com.music.bitchord.playback.fromAutoplay
 import com.music.bitchord.playback.hasYouTubeOriginal
 import com.music.bitchord.playback.loadAutoplayTracks
 import com.music.bitchord.playback.playSongs
+import com.music.bitchord.playback.openSharedSong
 import com.music.bitchord.playback.BoundedQueuePlanner
 import com.music.bitchord.playback.playBoundedContext
 import com.music.bitchord.playback.contextEntryKey
@@ -923,6 +926,8 @@ private fun BitChordApp(
     }
     val query by viewModel.query.collectAsStateWithLifecycle()
     val results by viewModel.results.collectAsStateWithLifecycle()
+    val musicLinkSearch by viewModel.musicLinkSearch.collectAsStateWithLifecycle()
+    val submitMusicSearch: () -> Unit = { if (!MusicLink.submit(viewModel.query.value)) viewModel.submitSearch() }
     val exploreState by viewModel.explore.collectAsStateWithLifecycle()
     val mixesState by viewModel.mixes.collectAsStateWithLifecycle()
     val selectedMoodGenre by viewModel.selectedMoodGenre.collectAsStateWithLifecycle()
@@ -2036,46 +2041,73 @@ private fun BitChordApp(
 
     // ---- Links from outside the app ----
 
-    /**
-     * A YouTube Music link tapped elsewhere on the device, a link shared into
-     * BitChord, or "play something" said to the assistant — see [MusicLink].
-     *
-     * Keyed on the controller as well as the request, because a link is as
-     * often as not what cold-starts the app: the session it has to play into is
-     * still connecting the first time this runs, and returning empty-handed
-     * without spending the request is what lets the second run serve it.
-     */
+    val partyQueueFullMessage = stringResource(R.string.party_queue_full, 25)
+
+    fun showMusicLinkSearch(destination: MusicLinkDestination.Search) {
+        dismissPlayer()
+        navigator.clear()
+        viewModel.closeMoodGenre()
+        selectedTab = TAB_SEARCH
+        searchFocusRequested = destination.query.isBlank()
+        viewModel.openMusicLinkSearch(destination)
+    }
+
+    suspend fun playSharedTrack(session: MediaController, song: Song, autoplay: Boolean): Boolean {
+        if (refusedByHost()) return false
+        val upcoming = session.mediaItemCount - (session.currentMediaItemIndex + 1)
+        if (ListenTogether.state.value.inParty && session.currentMediaItem?.mediaId != song.videoId && upcoming >= 25) {
+            showQueueNotice(partyQueueFullMessage)
+            return false
+        }
+        val source = QueueSource(sharedLinkLabel, PlaybackSourceType.SHARED_LINK, song.videoId)
+        if (!session.openSharedSong(song, source, autoplay)) return false
+        playRequestGeneration++
+        activeRadioSeed = null
+        return true
+    }
+
+    fun playSearchSong(song: Song) {
+        if (musicLinkSearch == null) {
+            playRadio(song, QueueSource(searchLabel, PlaybackSourceType.SEARCH))
+        } else {
+            val session = controller ?: return
+            scope.launch { playSharedTrack(session, song, autoplay = true) }
+        }
+    }
+
+    // A link that cold-starts the app waits for the existing playback session.
     val linkRequest by MusicLink.pending.collectAsStateWithLifecycle()
     LaunchedEffect(linkRequest, controller) {
         val request = linkRequest ?: return@LaunchedEffect
-        // Nothing here can be served without somewhere to play it — even the
-        // branches that only push a page are a beat away from a tap on one of
-        // its rows, and half-serving a request would spend it.
         val session = controller ?: return@LaunchedEffect
         when (request) {
-            is LinkRequest.Track -> {
-                val song = YtMusicRepository.trackLinks(request.videoId).getOrNull()
-                if (song == null) {
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.couldnt_open_link),
-                        Toast.LENGTH_SHORT,
-                    ).show()
-                } else {
-                    // A link is one song named on purpose, which is exactly the
-                    // case [playRadio] exists for: play it and let AutoPlay
-                    // carry on, rather than queueing something around it.
-                    playRadio(
-                        song,
-                        QueueSource(sharedLinkLabel, PlaybackSourceType.SHARED_LINK, song.videoId),
-                    )
+            is LinkRequest.Resolve -> {
+                val playbackGeneration = playRequestGeneration
+                val destination = MusicLinkResolver.shared.resolve(request.link)
+                if (MusicLink.pending.value != request || playRequestGeneration != playbackGeneration) {
+                    MusicLink.handled(request)
+                    return@LaunchedEffect
                 }
-            }
-            is LinkRequest.Page -> {
-                dismissPlayer()
-                // Titled by the page itself once it lands — a link carries a
-                // browse id and nothing else. See MainViewModel.openDetail.
-                viewModel.openDetail(request.browseId, title = "")
+                when (destination) {
+                    is MusicLinkDestination.Track -> {
+                        if (playSharedTrack(session, destination.song, AppSettings.autoplaySharedLinks.value)) {
+                            showNowPlaying = true
+                        } else {
+                            showMusicLinkSearch(destination.fallback)
+                        }
+                    }
+                    is MusicLinkDestination.Page -> {
+                        dismissPlayer()
+                        viewModel.openDetail(
+                            destination.browseId,
+                            title = destination.item?.title.orEmpty(),
+                            subtitle = destination.item?.subtitle.orEmpty(),
+                            thumbnailUrl = destination.item?.thumbnailUrl,
+                            type = destination.item?.type ?: BrowseType.OTHER,
+                        )
+                    }
+                    is MusicLinkDestination.Search -> showMusicLinkSearch(destination)
+                }
             }
             is LinkRequest.Search -> {
                 val songs = if (!request.play) null else {
@@ -2118,7 +2150,7 @@ private fun BitChordApp(
                 showNowPlaying = true
             }
         }
-        MusicLink.handled()
+        MusicLink.handled(request)
     }
 
     // ---- Album / playlist menu ----
@@ -3674,8 +3706,6 @@ private fun BitChordApp(
                                 scrollResetTrigger = searchScrollReset,
                                 focusRequested = searchFocusRequested,
                                 onFocusHandled = { searchFocusRequested = false },
-                                // Search hits are alternatives to each other, not a running
-                                // order — play the one tapped and build a station from it.
                                 onSongClick = { songs, index ->
                                     songs.getOrNull(index)?.let { song ->
                                         viewModel.recordEntity(SearchHistoryEntity(
@@ -3685,7 +3715,7 @@ private fun BitChordApp(
                                             artworkUrl = song.thumbnailUrl,
                                             entityType = EntityType.TRACK,
                                         ))
-                                        playRadio(song, QueueSource(searchLabel, PlaybackSourceType.SEARCH))
+                                        playSearchSong(song)
                                     }
                                 },
                                 onSongLongPress = openSongMenu,
@@ -3698,7 +3728,7 @@ private fun BitChordApp(
                                         artworkUrl = song.thumbnailUrl,
                                         entityType = EntityType.TRACK,
                                     ))
-                                    playRadio(song, QueueSource(searchLabel, PlaybackSourceType.SEARCH))
+                                    playSearchSong(song)
                                 },
                                 onTopResultPlaylist = { song ->
                                     viewModel.recordEntity(SearchHistoryEntity(
@@ -3751,7 +3781,7 @@ private fun BitChordApp(
                                 history = searchHistory,
                                 suggestions = searchSuggestions,
                                 typeaheadResults = viewModel.typeaheadResults.collectAsStateWithLifecycle().value,
-                                onSubmit = viewModel::submitSearch,
+                                onSubmit = submitMusicSearch,
                                 // Suggestions land in search history via searchFor → recordSearch.
                                 // History items (onHistoryClick) navigate/play without re-logging.
                                 onSuggestionClick = viewModel::searchFor,
@@ -3792,6 +3822,15 @@ private fun BitChordApp(
                                 // suggestions and filters, and a gap reads as a break.
                                 topPadding = topBarHeight() + 4.dp,
                                 showField = false,
+                                resultNotice = when {
+                                    musicLinkSearch?.query == "" -> stringResource(R.string.music_link_missing_metadata)
+                                    musicLinkSearch != null && (results as? UiState.Success)?.data?.isEmpty() == true ->
+                                        stringResource(R.string.no_results)
+                                    else -> null
+                                },
+                                songVersionLabel = musicLinkSearch?.versions?.let { versions ->
+                                    { song -> musicLinkVersionResource(versions[song.videoId])?.let(context::getString) }
+                                },
                                 // The settings page's own two-state selector, so the
                                 // app has one look for "pick one of these".
                                 sourceSwitcher = {
@@ -4066,17 +4105,13 @@ private fun BitChordApp(
                             SearchField(
                                 query = query,
                                 onQueryChange = viewModel::onQueryChange,
-                                onSubmit = viewModel::submitSearch,
+                                onSubmit = submitMusicSearch,
                                 focusRequester = searchFieldFocus,
-                                placeholder = org.jetbrains.compose.resources.stringResource(
-                                    if (searchSource == SearchSource.LIBRARY) {
-                                        SharedRes.string.search_library_hint
-                                    } else if (searchSource == SearchSource.ADDONS) {
-                                        SharedRes.string.search_addons_hint
-                                    } else {
-                                        SharedRes.string.search_hint
-                                    },
-                                ),
+                                placeholder = when (searchSource) {
+                                    SearchSource.LIBRARY -> org.jetbrains.compose.resources.stringResource(SharedRes.string.search_library_hint)
+                                    SearchSource.ADDONS -> org.jetbrains.compose.resources.stringResource(SharedRes.string.search_addons_hint)
+                                    SearchSource.YOUTUBE -> stringResource(R.string.music_link_search_hint)
+                                },
                             )
                         }
                     } else null,
@@ -6529,6 +6564,17 @@ private fun String?.isDeviceFolder(): Boolean =
     this != null && startsWith("local:") &&
         !startsWith(Downloads.PLAYLIST_PREFIX) && !startsWith(LocalGroups.PREFIX) &&
         !startsWith(OfflinePlaylists.PREFIX)
+
+private fun musicLinkVersionResource(version: String?): Int? = when (version) {
+    "original" -> R.string.music_link_version_original
+    "official_audio" -> R.string.music_link_version_official_audio
+    "music_video" -> R.string.music_link_version_video
+    "live" -> R.string.music_link_version_live
+    "remix" -> R.string.music_link_version_remix
+    "cover" -> R.string.music_link_version_cover
+    "acoustic" -> R.string.music_link_version_acoustic
+    else -> null
+}
 
 /**
  * Whether [videoId] is the track playing, and is known to be playing YouTube's

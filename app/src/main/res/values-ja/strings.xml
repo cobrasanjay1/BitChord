@@ -283,6 +283,17 @@
     <string name="copy_log">ログをコピー</string>
     <string name="couldnt_find">%1$sが見つかりませんでした</string>
     <string name="couldnt_open_link">リンクを開けませんでした</string>
+    <string name="music_link_search_hint">音楽リンクを貼り付けるか、YouTube Musicで検索</string>
+    <string name="music_link_missing_metadata">このリンクの曲、アルバム、プレイリストの名前を入力して検索してください。</string>
+    <string name="music_link_version_original">オリジナル</string>
+    <string name="music_link_version_official_audio">公式音源</string>
+    <string name="music_link_version_video">ミュージックビデオ</string>
+    <string name="music_link_version_live">ライブ</string>
+    <string name="music_link_version_remix">リミックス</string>
+    <string name="music_link_version_cover">カバー</string>
+    <string name="music_link_version_acoustic">アコースティック</string>
+    <string name="autoplay_shared_links">リンクに一致する曲を自動再生</string>
+    <string name="autoplay_shared_links_subtitle">共有された曲との一致度が高い場合に再生を開始します。</string>
     <string name="create_playlist">プレイリストを作成</string>
     <string name="customize_card">カードをカスタマイズ</string>
     <string name="customize_card_subtitle">ステータス、文言、両方のボタン</string>

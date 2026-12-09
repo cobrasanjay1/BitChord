@@ -53,6 +53,12 @@ val listenTogetherServer: String = (
         ?: "https://bitchord-listen-together.onrender.com"
     ).trim().trimEnd('/')
 
+val musicResolverApiUrl = (
+    localProps.getProperty("MUSIC_RESOLVER_API_URL")
+        ?: System.getenv("MUSIC_RESOLVER_API_URL")
+        ?: "https://api.bitchord.kushagrasingh.in"
+    ).trim().trimEnd('/')
+
 /*
  * The service that checks this app's hardware key attestation and issues addon
  * tokens. See AddonAuth. Set ADDON_AUTH_SERVER in local.properties (CI: the
@@ -103,6 +109,11 @@ android {
             "String",
             "LISTEN_TOGETHER_SERVER",
             "\"${listenTogetherServer.replace("\\", "\\\\").replace("\"", "\\\"")}\"",
+        )
+        buildConfigField(
+            "String",
+            "MUSIC_RESOLVER_API_URL",
+            "\"${musicResolverApiUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"",
         )
         buildConfigField(
             "String",

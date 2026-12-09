@@ -283,6 +283,17 @@
     <string name="copy_log">复制日志</string>
     <string name="couldnt_find">找不到%1$s</string>
     <string name="couldnt_open_link">无法打开该链接</string>
+    <string name="music_link_search_hint">粘贴音乐链接或在 YouTube Music 中搜索</string>
+    <string name="music_link_missing_metadata">输入歌曲、专辑或播放列表的名称，搜索此链接的内容。</string>
+    <string name="music_link_version_original">原版</string>
+    <string name="music_link_version_official_audio">官方音频</string>
+    <string name="music_link_version_video">音乐视频</string>
+    <string name="music_link_version_live">现场版</string>
+    <string name="music_link_version_remix">混音版</string>
+    <string name="music_link_version_cover">翻唱版</string>
+    <string name="music_link_version_acoustic">不插电版</string>
+    <string name="autoplay_shared_links">自动播放与链接匹配的歌曲</string>
+    <string name="autoplay_shared_links_subtitle">找到与分享链接高度匹配的歌曲时开始播放。</string>
     <string name="create_playlist">创建播放列表</string>
     <string name="customize_card">自定义卡片</string>
     <string name="customize_card_subtitle">状态、文字和两个按钮</string>

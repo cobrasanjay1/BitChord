@@ -313,6 +313,17 @@
     <string name="copy_log">Günlüğü kopyala</string>
     <string name="couldnt_find">%1$s bulunamadı</string>
     <string name="couldnt_open_link">Bu bağlantı açılamadı</string>
+    <string name="music_link_search_hint">Müzik bağlantısı yapıştırın veya YouTube Music\'te arayın</string>
+    <string name="music_link_missing_metadata">Bu bağlantıdaki içeriği aramak için şarkının, albümün veya çalma listesinin adını girin.</string>
+    <string name="music_link_version_original">Orijinal</string>
+    <string name="music_link_version_official_audio">Resmî ses kaydı</string>
+    <string name="music_link_version_video">Müzik videosu</string>
+    <string name="music_link_version_live">Canlı performans</string>
+    <string name="music_link_version_remix">Remiks</string>
+    <string name="music_link_version_cover">Yeniden yorum</string>
+    <string name="music_link_version_acoustic">Akustik</string>
+    <string name="autoplay_shared_links">Bağlantıdaki eşleşen şarkıyı otomatik oynat</string>
+    <string name="autoplay_shared_links_subtitle">Paylaşılan şarkı için güvenilir bir eşleşme bulunduğunda oynatmayı başlat.</string>
     <string name="create_playlist">Çalma listesi oluştur</string>
     <string name="customize_card">Kartı özelleştir</string>
     <string name="customize_card_subtitle">Durum, metin ve her iki düğme</string>

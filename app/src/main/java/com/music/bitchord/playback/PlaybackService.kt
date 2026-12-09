@@ -10126,7 +10126,7 @@ class PlaybackService : MediaLibraryService() {
                     ImmutableList.copyOf(items), castIndex, startPositionMs.coerceAtLeast(0L),
                 )
             }
-            val resolved = resolveMediaItems(mediaItems)
+            val resolved = resolveMediaItems(mediaItems, controller.packageName == packageName)
             val validIndex = startIndex.coerceIn(0, (resolved.size - 1).coerceAtLeast(0))
             MediaSession.MediaItemsWithStartPosition(
                 ImmutableList.copyOf(resolved),
@@ -10140,7 +10140,7 @@ class PlaybackService : MediaLibraryService() {
             controller: MediaSession.ControllerInfo,
             mediaItems: List<MediaItem>,
         ): ListenableFuture<List<MediaItem>> = scope.future(Dispatchers.IO) {
-            resolveMediaItems(mediaItems)
+            resolveMediaItems(mediaItems, controller.packageName == packageName)
         }
 
         private fun autoBrowseSelection(mediaId: String): Pair<AutoBrowseContext, Int> {
@@ -10158,7 +10158,7 @@ class PlaybackService : MediaLibraryService() {
             return context to index
         }
 
-        private suspend fun resolveMediaItems(mediaItems: List<MediaItem>): List<MediaItem> {
+        private suspend fun resolveMediaItems(mediaItems: List<MediaItem>, fromApp: Boolean): List<MediaItem> {
             val resolved = mutableListOf<MediaItem>()
             for (item in mediaItems) {
                 val id = item.mediaId
@@ -10256,6 +10256,10 @@ class PlaybackService : MediaLibraryService() {
                         val local = LocalMediaRepository.getLocalMusic(this@PlaybackService)
                         local.forEach { songCache[it.videoId] = it }
                         resolved.addAll(local.map { it.toMediaItem() })
+                    }
+                    fromApp && item.queueEntryId != null && item.playbackSourceType == PlaybackSourceType.SHARED_LINK -> {
+                        // A resolved link carries its own queue occurrence and playback source.
+                        resolved.add(if (item.localConfiguration != null) item else item.toSong().toMediaItem())
                     }
                     songCache.containsKey(id) -> {
                         resolved.add(songCache[id]!!.toMediaItem())

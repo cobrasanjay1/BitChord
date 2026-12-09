@@ -12,8 +12,13 @@ import androidx.media3.session.MediaSession
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.music.bitchord.data.model.PlaybackSourceType
+import com.music.bitchord.data.model.Song
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -179,6 +184,32 @@ class StableSessionControllerTest {
         idle()
         InstrumentationRegistry.getInstrumentation().runOnMainSync { session.release() }
         // No exception means the session/facade teardown sequence is safe.
+    }
+
+    @Test
+    fun matchedLinkOpensPausedAndPreservesTheRunningOrder() = runBlocking {
+        val matched = Song("Original001", "Original Song", "Artist", null)
+        val source = QueueSource("Shared link", PlaybackSourceType.SHARED_LINK, matched.videoId)
+        onMain {
+            controller.addMediaItem(MediaItem.Builder().setMediaId("upcoming").setUri("https://example.test/upcoming").build())
+            controller.play()
+        }
+        idle()
+
+        assertTrue(withContext(Dispatchers.Main) { controller.openSharedSong(matched, source, startPlayback = false) })
+        idle()
+
+        assertEquals(matched.videoId, onMain { controller.currentMediaItem?.mediaId })
+        assertEquals(listOf("first", matched.videoId, "upcoming"), onMain {
+            (0 until controller.mediaItemCount).map { controller.getMediaItemAt(it).mediaId }
+        })
+        assertFalse(first.playing)
+
+        val previousSeekCount = first.seekCalls
+        assertTrue(withContext(Dispatchers.Main) { controller.openSharedSong(matched, source, startPlayback = true) })
+        idle()
+        assertEquals(previousSeekCount, first.seekCalls)
+        assertTrue(first.playing)
     }
 
     private class FakeDelegate(

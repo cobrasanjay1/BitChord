@@ -2,6 +2,7 @@ import { Search, X } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useSuggestions } from '@/data/music/queries';
+import { musicResolverHref } from '@/data/musicLinks/links';
 import type { MusicItem } from '@/data/music/types';
 import { Artwork } from './Artwork';
 import { hrefFor } from './links';
@@ -22,7 +23,8 @@ export function SearchField({ initial, onSearch }: { initial: string; onSearch: 
   const input = useRef<HTMLInputElement>(null);
   const listId = useId();
   const navigate = useNavigate();
-  const suggestions = useSuggestions(open ? value : '');
+  const isMusicLink = !!musicResolverHref(value);
+  const suggestions = useSuggestions(open && !isMusicLink ? value : '');
   // A suggestion's track menu takes focus when it opens (Menu focuses its
   // first item), which would otherwise read as the field blurring and close
   // the dropdown under the open menu. While a menu is open the blur close is
@@ -41,13 +43,13 @@ export function SearchField({ initial, onSearch }: { initial: string; onSearch: 
     ...(suggestions.data?.queries ?? []).map((q) => ({ kind: 'query' as const, ...q })),
     ...(suggestions.data?.items ?? []).map((item) => ({ kind: 'item' as const, item })),
   ];
-  const showList = open && value.trim().length > 0 && options.length > 0;
+  const showList = open && !isMusicLink && value.trim().length > 0 && options.length > 0;
 
   const pick = (option: Option | undefined) => {
     if (menuOpen.current) return;
     setOpen(false);
     setActive(-1);
-    if (!option) return onSearch(value.trim());
+    if (!option || isMusicLink) return onSearch(value.trim());
     if (option.kind === 'query') {
       setValue(option.text);
       return onSearch(option.text);

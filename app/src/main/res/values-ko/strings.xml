@@ -443,6 +443,17 @@
     <string name="copy_log">로그 복사</string>
     <string name="couldnt_find">%1$s 찾을 수 없음</string>
     <string name="couldnt_open_link">링크를 열 수 없음</string>
+    <string name="music_link_search_hint">음악 링크를 붙여 넣거나 YouTube Music에서 검색</string>
+    <string name="music_link_missing_metadata">이 링크에 해당하는 곡, 앨범 또는 재생목록의 이름을 입력해 검색하세요.</string>
+    <string name="music_link_version_original">원곡</string>
+    <string name="music_link_version_official_audio">공식 음원</string>
+    <string name="music_link_version_video">뮤직비디오</string>
+    <string name="music_link_version_live">라이브</string>
+    <string name="music_link_version_remix">리믹스</string>
+    <string name="music_link_version_cover">커버</string>
+    <string name="music_link_version_acoustic">어쿠스틱</string>
+    <string name="autoplay_shared_links">링크와 일치하는 곡 자동 재생</string>
+    <string name="autoplay_shared_links_subtitle">공유된 곡과 일치할 가능성이 높은 결과를 찾으면 재생을 시작합니다.</string>
     <string name="create_playlist">재생목록 생성</string>
     <string name="customize_card">카드 맞춤 설정</string>
     <string name="customize_card_subtitle">상태, 단어, 버튼 2개 설정</string>

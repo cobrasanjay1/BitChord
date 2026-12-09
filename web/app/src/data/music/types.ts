@@ -6,6 +6,8 @@
 
 export type ItemKind = 'song' | 'video' | 'album' | 'playlist' | 'spotify-playlist' | 'artist' | 'episode' | 'podcast' | 'unknown';
 
+export type MusicVideoType = 'MUSIC_VIDEO_TYPE_ATV' | 'MUSIC_VIDEO_TYPE_OMV' | 'MUSIC_VIDEO_TYPE_UGC';
+
 export interface ArtistRef {
   name: string;
   /** Channel id (UC…), when YouTube links the name. */
@@ -34,6 +36,7 @@ export interface MusicItem {
   wide: boolean;
   durationSec: number | null;
   explicit: boolean;
+  musicVideoType?: MusicVideoType;
 }
 
 /** How a shelf lays out (report §2 shelf types). */
@@ -67,6 +70,7 @@ export interface Track {
   index: number | null;
   /** "19M plays", where YouTube shows it. */
   plays: string | null;
+  musicVideoType?: MusicVideoType;
   /**
    * A row from another catalogue (a Spotify playlist) that has no YouTube
    * Music version yet: still being looked for, or not found. Shown, never played.

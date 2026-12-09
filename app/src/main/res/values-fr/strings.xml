@@ -289,6 +289,17 @@
     <string name="copy_log">Copier le journal</string>
     <string name="couldnt_find">Impossible de trouver %1$s</string>
     <string name="couldnt_open_link">Impossible d\'ouvrir ce lien</string>
+    <string name="music_link_search_hint">Collez un lien musical ou recherchez sur YouTube Music</string>
+    <string name="music_link_missing_metadata">Saisissez le titre du morceau ou de l\'album, ou le nom de la playlist, pour lancer la recherche.</string>
+    <string name="music_link_version_original">Version originale</string>
+    <string name="music_link_version_official_audio">Audio officiel</string>
+    <string name="music_link_version_video">Clip musical</string>
+    <string name="music_link_version_live">En concert</string>
+    <string name="music_link_version_remix">Remix</string>
+    <string name="music_link_version_cover">Reprise</string>
+    <string name="music_link_version_acoustic">Version acoustique</string>
+    <string name="autoplay_shared_links">Lire automatiquement les titres associés aux liens</string>
+    <string name="autoplay_shared_links_subtitle">Lance la lecture lorsqu\'une correspondance fiable est trouvée pour un titre partagé.</string>
     <string name="create_playlist">Créer une playlist</string>
     <string name="customize_card">Personnaliser la carte</string>
     <string name="customize_card_subtitle">Statut, texte et les deux boutons</string>

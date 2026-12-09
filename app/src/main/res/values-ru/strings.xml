@@ -298,6 +298,17 @@
     <string name="copy_log">Скопировать журнал</string>
     <string name="couldnt_find">Не удалось найти %1$s</string>
     <string name="couldnt_open_link">Не удалось открыть эту ссылку</string>
+    <string name="music_link_search_hint">Вставьте ссылку на музыку или ищите в YouTube Music</string>
+    <string name="music_link_missing_metadata">Введите название песни, альбома или плейлиста, чтобы найти музыку по этой ссылке.</string>
+    <string name="music_link_version_original">Оригинал</string>
+    <string name="music_link_version_official_audio">Официальное аудио</string>
+    <string name="music_link_version_video">Клип</string>
+    <string name="music_link_version_live">Концертная версия</string>
+    <string name="music_link_version_remix">Ремикс</string>
+    <string name="music_link_version_cover">Кавер</string>
+    <string name="music_link_version_acoustic">Акустическая версия</string>
+    <string name="autoplay_shared_links">Автовоспроизведение песен по ссылкам</string>
+    <string name="autoplay_shared_links_subtitle">При надёжном совпадении с песней по ссылке воспроизведение начнётся автоматически.</string>
     <string name="create_playlist">Создать плейлист</string>
     <string name="customize_card">Настроить карточку</string>
     <string name="customize_card_subtitle">Статус, текст и обе кнопки</string>

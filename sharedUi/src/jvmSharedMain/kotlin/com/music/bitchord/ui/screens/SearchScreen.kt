@@ -163,6 +163,8 @@ fun SearchScreen(
     libraryResults: UiState<List<Song>>? = null,
     /** Files on the device are a running order to play through, not a station seed. */
     onLibrarySongClick: (List<Song>, Int) -> Unit = onSongClick,
+    resultNotice: String? = null,
+    songVersionLabel: ((Song) -> String?)? = null,
     /**
      * The YouTube / Library switcher, full width at the head of the page. Up
      * only while the field is empty: once something is typed the page is
@@ -263,6 +265,7 @@ fun SearchScreen(
             modifier = Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
         ) {
+            resultNotice?.let { notice -> item(key = "search:notice") { MessageState(notice) } }
             when {
                 searchingLibrary || searchingAddons -> librarySearchResults(
                     query = query.trim(),
@@ -384,6 +387,7 @@ fun SearchScreen(
                                     isCurrent = isCurrentRow(row.song),
                                     isPlaying = isPlaying && isCurrentRow(row.song),
                                     searchPlayingStyle = true,
+                                    subtitleLabel = songVersionLabel?.invoke(row.song),
                                 )
                                 is SearchResult.Browse -> BrowseRow(
                                     item = row.item,

@@ -289,6 +289,17 @@
     <string name="copy_log">העתק יומן</string>
     <string name="couldnt_find">לא מצאנו את %1$s</string>
     <string name="couldnt_open_link">לא ניתן לפתוח קישור זה</string>
+    <string name="music_link_search_hint">הדבק קישור למוזיקה או חפש ב־YouTube Music</string>
+    <string name="music_link_missing_metadata">הזן את שם השיר, האלבום או רשימת ההשמעה כדי לחפש את תוכן הקישור.</string>
+    <string name="music_link_version_original">גרסה מקורית</string>
+    <string name="music_link_version_official_audio">הקלטה רשמית</string>
+    <string name="music_link_version_video">קליפ</string>
+    <string name="music_link_version_live">הופעה חיה</string>
+    <string name="music_link_version_remix">רמיקס</string>
+    <string name="music_link_version_cover">גרסת כיסוי</string>
+    <string name="music_link_version_acoustic">גרסה אקוסטית</string>
+    <string name="autoplay_shared_links">הפעלה אוטומטית של שירים תואמים מקישורים</string>
+    <string name="autoplay_shared_links_subtitle">ההפעלה תתחיל כשנמצאת התאמה מהימנה לשיר שבקישור ששותף.</string>
     <string name="create_playlist">צור רשימת השמעה</string>
     <string name="customize_card">התאם אישית כרטיס</string>
     <string name="customize_card_subtitle">סטטוס, ניסוח ושני הכפתורים</string>

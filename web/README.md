@@ -65,6 +65,7 @@ Then open `http://localhost:5173/extension`. It shows "Installed", with the vers
 | `VITE_EXTENSION_ID_CHROMIUM` | app (`app/.env.local`) | The pinned dev id. Set it for a store-built extension |
 | `VITE_ANDROID_APP_URL` | app | The GitHub releases page |
 | `VITE_PARTY_SERVER_URL` | app (`app/.env.local`, Pages env) | None. The Listen Together server; `vite build` fails without it |
+| `VITE_MUSIC_RESOLVER_API_URL` | app (`app/.env.local`, Pages env) | Uses `VITE_PARTY_SERVER_URL`. Set a separate public origin if the resolver is hosted elsewhere |
 
 ## Deploy (Cloudflare Pages)
 
@@ -76,6 +77,8 @@ Then open `http://localhost:5173/extension`. It shows "Installed", with the vers
 | Environment | `NODE_VERSION=22`, `VITE_PARTY_SERVER_URL` |
 
 `build:site` packages the extension first, so each deploy publishes the zips and `downloads/extension.json` with the version from `web/extension/package.json`. The Extension page polls that file and offers the update when it's newer than the installed one. Bump that version to make an update show.
+
+The site accepts pasted links in Search and at `/resolve?url=<encoded-provider-url>`. Serve `/resolve` through the SPA entry point and allow the site's origin on the Go resolver. YouTube Music discovery and playback use the existing extension or Electron bridge. Playback settings control whether confident matches start automatically. A browser that requires a gesture can start the matched track from its Play button. [Resolver deployment](../docs/music-link-resolver.md)
 
 ## Checks
 
