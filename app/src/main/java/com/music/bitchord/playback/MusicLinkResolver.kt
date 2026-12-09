@@ -143,8 +143,10 @@ internal class MusicLinkResolver(
         private const val ENGINE_TIMEOUT_MS = 8_000L
 
         val shared = MusicLinkResolver(
-            metadata = MusicLinkApi::metadata,
-            match = MusicLinkApi::match,
+            metadata = { link -> MusicLinkApi.metadata(link) ?: MusicLinkLocalFallback.metadata(link) },
+            match = { kind, source, candidates ->
+                MusicLinkApi.match(kind, source, candidates) ?: MusicLinkLocalFallback.match(kind, source, candidates)
+            },
             search = { query, filter -> YtMusicRepository.searchPage(query, filter).getOrNull() },
             track = { id -> YtMusicRepository.trackLinks(id).getOrNull() },
         )
